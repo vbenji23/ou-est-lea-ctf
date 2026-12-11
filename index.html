@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Où est Léa ? — Salle d'enquête CTF</title>
+<meta name="claude:search" content="Salle CTF d'enquête de type TryHackMe en français : retrouver une étudiante fictive portée disparue en recoupant ses traces numériques. Le joueur répond aux questions de 8 tâches à l'aide d'un poste d'enquête simulé (réseau social, forum, cloud, EXIF, bornage, bus, marées, carte). Interface sombre avec drapeaux, indices et points.">
+<style>
+:root{
+  --bg:#0b1220;--panel:#121b2e;--panel2:#18233a;--line:#26334f;--text:#dfe6f3;--muted:#8a97b0;
+  --acc:#9fe870;--acc2:#5cc8ff;--warn:#ffb347;--bad:#ff6b6b;--good:#6be8a0;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc2)}
+button{font:inherit;cursor:pointer}
+code,.mono{font-family:var(--mono);font-size:.92em}
+header.top{display:flex;align-items:center;gap:14px;padding:10px 22px;border-bottom:1px solid var(--line);background:#0a101c;position:sticky;top:0;z-index:20}
+.logo{font-weight:800;letter-spacing:.08em;color:var(--acc)}
+.logo span{color:var(--text);font-weight:500}
+.top .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line);border-radius:99px;font-size:13px;color:var(--muted);background:var(--panel)}
+.chip b{color:var(--text)}
+.banner{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:linear-gradient(120deg,#101a30 0%,#0d1526 60%,#13213b 100%)}
+.banner .inner{max-width:1400px;margin:0 auto;padding:28px 22px 22px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.avatar{width:96px;height:96px;border-radius:18px;background:#0a0f1b;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.banner h1{margin:0 0 4px;font-size:30px}
+.banner p{margin:0;color:var(--muted);max-width:720px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tag{font-size:12px;padding:2px 9px;border-radius:6px;background:#1d2a45;color:#b7c4dd}
+.tag.diff{background:#3a2e12;color:var(--warn)}
+.stats{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:110px}
+.stat small{display:block;color:var(--muted);font-size:12px}
+.stat b{font-size:20px}
+.bar{height:8px;background:#1a2540;border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .4s}
+.urgent{max-width:1400px;margin:14px auto 0;padding:0 22px}
+.urgent div{border:1px solid #5a2b2b;background:#2a1516;color:#ffd0d0;border-radius:10px;padding:10px 14px;font-size:14px}
+main{max-width:1400px;margin:0 auto;padding:18px 22px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
+@media(max-width:1050px){main{grid-template-columns:1fr}.ws{position:static!important;height:auto!important}}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+.task>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;user-select:none}
+.task>summary::-webkit-details-marker{display:none}
+.task .num{background:#1d2a45;color:var(--acc2);font-weight:700;border-radius:8px;padding:2px 9px;font-size:13px;white-space:nowrap}
+.task .tt{flex:1;font-weight:600}
+.task .done{color:var(--good);font-size:13px}
+.task .body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.task .intro{color:#c3cde0;margin:12px 0}
+.task .intro p{margin:.5em 0}
+.q{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.q .ql{display:flex;gap:8px;justify-content:space-between;align-items:baseline}
+.q .pts{font-size:12px;color:var(--muted);white-space:nowrap}
+.q .fmt{font-family:var(--mono);font-size:12px;color:var(--muted);margin-top:2px}
+.row{display:flex;gap:8px;margin-top:8px}
+.row input,.ws input,.ws select{flex:1;background:#0b1325;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 10px;font:14px var(--mono);min-width:0}
+.btn{background:var(--acc);color:#0b1a06;border:0;border-radius:8px;padding:8px 14px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:500}
+.btn.blue{background:var(--acc2);color:#04202e}
+.btn.red{background:var(--bad);color:#2a0606}
+.btn:disabled{opacity:.5;cursor:default}
+.q.ok{border-color:#2f6b49;background:#122a20}
+.q.ok input{color:var(--good);border-color:#2f6b49}
+.fb{font-size:13px;margin-top:6px;min-height:1em}
+.fb.bad{color:var(--bad)}.fb.good{color:var(--good)}
+.hint{font-size:13px;color:var(--warn);margin-top:6px;display:none}
+.hint.show{display:block}
+/* workstation */
+.ws{position:sticky;top:64px;height:calc(100vh - 84px);min-height:560px;background:#070c17;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.ws .tb{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0e1628;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:#33415f}
+.ws .tb .ip{margin-left:auto;font-family:var(--mono)}
+.boot{flex:1;display:grid;place-items:center;text-align:center;padding:20px}
+.boot pre{font-family:var(--mono);color:var(--acc);text-align:left;font-size:12.5px;min-height:150px;margin:14px auto;white-space:pre-wrap}
+.desk{flex:1;display:none;min-height:0}
+.desk.on{display:flex}
+.dock{width:86px;flex:none;border-right:1px solid var(--line);background:#0b1222;overflow-y:auto;padding:6px 0}
+.app{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border:0;background:none;color:var(--muted);width:100%;font-size:11px;line-height:1.2;text-align:center}
+.app .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:17px;background:#16213a}
+.app.on{color:var(--text)}
+.app.on .ic{outline:2px solid var(--acc2)}
+.win{flex:1;overflow:auto;padding:16px;min-width:0}
+.win h2{margin:0 0 4px;font-size:19px}
+.win h3{font-size:15px;margin:16px 0 6px}
+.win .sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.t th{color:var(--muted);font-weight:600;background:#0e1628;position:sticky;top:0}
+table.t td.mono{font-family:var(--mono)}
+.doc{background:#f3f1ea;color:#1c1c1c;border-radius:6px;padding:22px 26px;font-family:Georgia,serif;font-size:14.5px;line-height:1.6}
+.doc h4{margin:0;text-transform:uppercase;letter-spacing:.06em;font-family:system-ui;font-size:13px;color:#7a1c1c}
+.doc .stamp{display:inline-block;border:2px solid #a12a2a;color:#a12a2a;padding:2px 8px;transform:rotate(-4deg);font-family:system-ui;font-weight:800;font-size:12px;letter-spacing:.1em}
+.doc hr{border:0;border-top:1px dashed #aaa}
+.doc small{color:#666}
+/* pixgram */
+.pg{background:#fff;color:#111;border-radius:10px;overflow:hidden;max-width:560px}
+.pg .ph{display:flex;gap:14px;padding:16px;align-items:center}
+.pg .pa{width:70px;height:70px;border-radius:50%;background:conic-gradient(#f58529,#dd2a7b,#8134af,#f58529);padding:3px}
+.pg .pa div{width:100%;height:100%;border-radius:50%;background:#222;display:grid;place-items:center;color:#fff;font-weight:700}
+.pg .bio{font-size:13.5px;color:#333}
+.pg .post{border-top:1px solid #eee}
+.pg .post .cap{padding:8px 14px 12px;font-size:13.5px}
+.pg .post .meta{font-size:12px;color:#888;padding:0 14px 12px;display:flex;gap:10px;align-items:center}
+.pg .post svg{display:block;width:100%;height:auto}
+.linkbtn{background:none;border:0;color:#3b6fd8;padding:0;font-size:12px;text-decoration:underline}
+.search{display:flex;gap:8px;margin-bottom:12px}
+/* forum */
+.fr{background:#1b1a17;border:1px solid #3a352b;border-radius:8px;color:#e8dfcc;font-family:Verdana,Geneva,sans-serif;font-size:13px}
+.fr .fh{background:#3a2f1c;padding:8px 12px;font-weight:700;color:#f0c674}
+.fr .fp{display:flex;border-top:1px solid #3a352b}
+.fr .fu{width:140px;flex:none;padding:10px;background:#221f19;border-right:1px solid #3a352b;font-size:12px}
+.fr .fc{padding:10px 12px;flex:1}
+.fr .sig{border-top:1px dashed #4a4436;margin-top:10px;padding-top:6px;color:#a89d86;font-size:12px}
+/* messages */
+.chat{display:flex;gap:10px;min-height:340px}
+.convs{width:170px;flex:none}
+.conv{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px;margin-bottom:6px;font-size:13px}
+.conv.on{border-color:var(--acc2)}
+.thread{flex:1;background:#0d1424;border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.msg{max-width:78%;padding:7px 11px;border-radius:14px;font-size:13.5px}
+.msg.in{background:#1f2b45;align-self:flex-start}
+.msg.out{background:#2a5bd7;align-self:flex-end}
+.msg.fail{background:#4a1d22;align-self:flex-end;border:1px dashed var(--bad)}
+.msg small{display:block;opacity:.7;font-size:11px;margin-top:2px}
+.day{align-self:center;font-size:11px;color:var(--muted);margin:6px 0}
+/* cloud */
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;font-size:12.5px;color:var(--text)}
+.file .fi{font-size:28px}
+pre.box{background:#0b1325;border:1px solid var(--line);border-radius:8px;padding:10px;white-space:pre-wrap;word-break:break-all;font-family:var(--mono);font-size:12.5px;margin:6px 0}
+.mapwrap{position:relative}
+.mapwrap svg{width:100%;height:auto;background:#0d2a40;border-radius:10px;border:1px solid var(--line)}
+.coords{font-family:var(--mono);font-size:13px;color:var(--acc);margin-top:6px}
+.plan svg{width:100%;height:auto}
+.cm{cursor:pointer}
+.cm rect{fill:#2a3550;stroke:#6f81a8;stroke-width:2}
+.cm.sel rect{fill:#2f5f3a;stroke:var(--acc)}
+.cm:hover rect{fill:#34446a}
+.ending{border:1px solid #2f6b49;background:#0f2a1d;border-radius:12px;padding:16px;margin-top:12px}
+.ending h3{color:var(--good);margin-top:0}
+.flag{font-family:var(--mono);font-size:16px;background:#0b1325;border:1px dashed var(--acc);color:var(--acc);padding:8px 12px;border-radius:8px;display:inline-block;margin-top:6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:#13301f;border:1px solid #2f6b49;color:var(--good);padding:10px 18px;border-radius:10px;transition:transform .3s;z-index:50;font-weight:600}
+.toast.show{transform:translateX(-50%) translateY(0)}
+footer{color:var(--muted);text-align:center;font-size:12px;padding:20px}
+.warnline{color:var(--warn);font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">PISTE<span>·LAB</span></div>
+  <span class="chip">Salle&nbsp;<b>ou-est-lea</b></span>
+  <div class="sp"></div>
+  <span class="chip">⏱ <b id="timer">00:00:00</b></span>
+  <span class="chip">★ <b id="pts">0</b> pts</span>
+  <button class="btn ghost" id="reset" title="Réinitialiser la progression">↺</button>
+</header>
+
+<section class="banner"><div class="inner">
+  <div class="avatar">
+    <svg width="70" height="70" viewBox="0 0 70 70"><circle cx="30" cy="30" r="18" fill="none" stroke="#9fe870" stroke-width="5"/><line x1="43" y1="43" x2="62" y2="62" stroke="#9fe870" stroke-width="7" stroke-linecap="round"/><circle cx="30" cy="26" r="6" fill="#5cc8ff"/><path d="M19 40c3-6 19-6 22 0" fill="#5cc8ff"/></svg>
+  </div>
+  <div>
+    <h1>Où est Léa ?</h1>
+    <p>Léa Marchand, 22 ans, n'est pas rentrée vendredi soir. Elle a laissé des traces numériques partout. Recoupez-les et localisez-la. Le but premier, c'est de la retrouver.</p>
+    <div class="tags"><span class="tag diff">Facile → Moyen</span><span class="tag">OSINT</span><span class="tag">EXIF</span><span class="tag">Forensic mobile</span><span class="tag">Bornage</span><span class="tag">Encodage</span><span class="tag">~60 min</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><small>Progression</small><b id="pct">0%</b><div class="bar"><i id="barfill"></i></div></div>
+    <div class="stat"><small>Questions</small><b id="qcount">0/0</b></div>
+  </div>
+</div></section>
+
+<div class="urgent"><div>🕙 <b>Samedi 5 décembre 2026, 10:40.</b> Léa est sans nouvelles depuis plus de 14 heures. La cellule d'enquête numérique (fictive) de Valrive vous confie le dossier. Selon le service local, chaque heure compte.</div></div>
+
+<main>
+  <section id="tasks"></section>
+
+  <section class="ws" id="ws">
+    <div class="tb"><span class="dot"></span><span class="dot"></span><span class="dot"></span>&nbsp; Poste d'enquête — VALRIVE-CYB-02 <span class="ip" id="ip">hors ligne</span></div>
+    <div class="boot" id="boot">
+      <div>
+        <div style="font-size:42px">🖥️</div>
+        <h2 style="margin:6px 0">Poste d'enquête</h2>
+        <p style="color:var(--muted);max-width:380px;margin:0 auto">Démarrez le poste pour accéder aux pièces du dossier : signalement, réseaux sociaux, forum, cloud, réquisitions et cartes.</p>
+        <pre id="bootlog"></pre>
+        <button class="btn" id="start">▶ Démarrer le poste</button>
+      </div>
+    </div>
+    <div class="desk" id="desk">
+      <nav class="dock" id="dock"></nav>
+      <div class="win" id="win"></div>
+    </div>
+  </section>
+</main>
+<footer>Salle CTF fictive à but pédagogique. Personnes, lieux, services et organismes sont inventés. Créée par vbenji23.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- SHA-256 (pur JS, fonctionne aussi en file://) ---------- */
+function sha256(s){
+  const b=Array.from(new TextEncoder().encode(s));
+  const P=[];for(let n=2;P.length<64;n++){if(P.every(p=>n%p))P.push(n);}
+  const fr=x=>((x-Math.floor(x))*4294967296)|0;
+  const K=P.map(p=>fr(Math.cbrt(p)));
+  let H=P.slice(0,8).map(p=>fr(Math.sqrt(p)));
+  const l=b.length*8;b.push(0x80);while(b.length%64!==56)b.push(0);
+  for(let i=7;i>=0;i--)b.push(i>=4?0:(l>>>(i*8))&255);
+  const r=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<b.length;o+=64){
+    const W=[];
+    for(let i=0;i<64;i++){
+      if(i<16)W[i]=(b[o+4*i]<<24)|(b[o+4*i+1]<<16)|(b[o+4*i+2]<<8)|b[o+4*i+3];
+      else{const a=W[i-15],c=W[i-2];W[i]=(W[i-16]+(r(a,7)^r(a,18)^(a>>>3))+W[i-7]+(r(c,17)^r(c,19)^(c>>>10)))|0;}
+    }
+    let [A,B,C,D,E,F,G,J]=H;
+    for(let i=0;i<64;i++){
+      const t1=(J+(r(E,6)^r(E,11)^r(E,25))+((E&F)^(~E&G))+K[i]+W[i])|0;
+      const t2=((r(A,2)^r(A,13)^r(A,22))+((A&B)^(A&C)^(B&C)))|0;
+      J=G;G=F;F=E;E=(D+t1)|0;D=C;C=B;B=A;A=(t1+t2)|0;
+    }
+    const V=[A,B,C,D,E,F,G,J];H=H.map((v,i)=>(v+V[i])|0);
+  }
+  return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('');
+}
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[\s'"`’°]/g,'');
+const SALT="piste-lea:";
+const H=s=>sha256(SALT+norm(s));
+
+/* ---------- Réponses (hachées) ---------- */
+const ANS={"q1a": ["29759105c13109795266c05c39bb56b47306de1ce088197fc14945d4e32ca4b7", "7e7b63075b66f5a07bf0c15dbaca55f441b18ae993563f539c76905bbbea2569"], "q1b": ["8e5af06c4f850958930a4a58051baba28fdcdf0c73b836d7e6912dd28ef835f0"], "q1c": ["eb673af0ff98cdc4b246d6e2c4244eb774f21ebd5d50b5ad842d04f91e1a1cc5"], "q2a": ["512943525566c140f0d0b645bcd95c39d7de488a30948a8213d3e91bb82bfc24", "9824ffc1116ab6373c211d201422d0489782a52a0e7949d6b9bfa18ba4774d18"], "q2b": ["306f34ce4edc67933fef2c0f5a7c2a3d9895865edb0ce0cc5196cab9e1f805e2", "bac5fe21b3ba917a5d442318357e09550ccb5f81439fee07da6f3c08e6776e54", "e3630bf1077083e53fc6bbe695b26bd3017620e96cfc4b4413f9b0bf5ce28b01", "f93a42e88caf8f9d1c58d187891096eee3dac7d8dd10c22e27fd8a0e1634794a"], "q2c": ["519902ab1e48b3050d5437df4e67c2b070aabac07de8a45ac9a782404110d6ce", "bdb99795a0f22bc1e270adbd4fd846a18c7994551963e96a8223ad35012b84cb"], "q2d": ["b47d1537fff4531ac90d3c71c97d04a6e6d6d6e2613daf9b287ae957ac3722ae"], "q3a": ["da2e82a35f619b9ccda0ef8502374f3deb659bf196c4e8185b895bb053b635e5"], "q3b": ["40ddc8b12c09744552200b3583356991c2143b7790b0851822944ff77190d51a", "a169dbce16d979db0014611a0b1781047fd7dcd2e83bfd40ee3aafb1230a44e0", "a248df96f88b0307b228d8f0653fc4f20ccdde95e0110259d5d1306d28508a95", "e37b3e668fe7392ec56b6b25c8d24bd65251ce6af2bcdb6f171e48f59c212dc7"], "q3c": ["a3a94777b0d009bdda50c384299b64a03af0532ccc96e7f5747f1c43b45aa808"], "q3d": ["66c4eeda7c0492e0985d167c48cf69537a7b5b5a6106b30f0544fd3c85928261", "9d487b51e4555db2770506467b7afc184e1f1e1d800a9d43c666a87a7f4f9a8a"], "q4a": ["4a2e932a41fa57caf22b8b3903978823026584b06dc121995c60c22ffd5d5de8"], "q4b": ["264d0a51a1aba9bd4c013a69e350f8eeb3cb3d31f9fcc7023efb9051f20289b8", "773348630607e4904637daa39a8e5f0bc2bf052cbe8e5ed1c119f97ebd51830f"], "q4c": ["2b9ea28465088a0d0124e2aeb874586229112d822e50b78301912d0d9349bfa6", "6dd5c54b041170f4010590f19af62798f32b5718cab240b4287074037287bae6"], "q4d": ["86f1aed41cf7af123e90742cfe31ed7bb1882a8625b617d3dd8bcb91dbdab879"], "q5a": ["35813bf46923c89e201c9c90ddb1f6c81efde491e3c41ac643de983cc42ed2da", "a8bc16a26e8bbf1949e62d650225da9948768939d7cadc51682331a7498b3119"], "q5b": ["095d9e4de415bdef20d0153dc4ce709afb476931814457c84785c0e48a3f3108", "bd6a21377aed176efb8104839bf40bb0f3918cfdc3f5d14fc99f7d4f7aad6019"], "q5c": ["2665049a8ba246fdb812cdf46994c6ea3f11bd01027c650e878cce3d00ab877d"], "q6a": ["034f78bdeba79488669963c83ced1acd924c86356ba1ef8d5573ffd087673e6e", "122705408dc8be3f06bf2f60e97ad85d3802ee1ece426c90fc1d34f62457eff1"], "q6b": ["06bf85ee7c2ff8a3cbc35c7ce83e477e2e8ec902717f4ba55bb9518dc5518359", "d9da9e3f60d3c9249db100c8de19a76b222294ae29abc433bb787eca03e7006f"], "q6c": ["819eb0d24d57886d4d597f0c62b13c9f17e565dde4664cacaf481b9ce54fa8c9", "aba1729cf1aa34273f40d51cafa04a97aafc6d7d42729d425b51ea660cdfa02e", "bac5fe21b3ba917a5d442318357e09550ccb5f81439fee07da6f3c08e6776e54"], "q7a": ["4b077376b9849ad86dced90844cb7c7b5e44f846b2bf5c75c1fe5086b2b23387", "ee56cf6eac58a63cf2ef024d8eb71a5f21e549726e330bbd45d8bbf2f3cc774f"], "q7b": ["0716817dd4972342e29c67828fc99b7c184188971da89930f639a9f37e8be161"], "q7c": ["c96d76b859d24d0327b7e54285b2fa31eae66da6be542197b2e03d0472d0ef06", "d98318aecfb581ea2027fcaad7d381644ec3bb59317193aae24f5a495e7f8241"], "q8a": ["8c30874b200930270dc3124c01b5a1169e4e1c6991af62ad450d8230cde54ea5"]};
+const FINAL_ENC="297672185a55006c1302104056424455566a0368100658494a4b";
+
+/* ---------- Tâches ---------- */
+const TASKS=[
+ {t:"Briefing — le signalement",intro:`<p>Démarrez le poste d'enquête et ouvrez l'application <b>Dossier</b>. Lisez le procès-verbal de signalement en entier : chaque détail peut servir plus tard.</p>`,
+  qs:[
+   {id:"q1a",q:"À quelle heure Léa a-t-elle quitté l'appartement ?",f:"HH:MM",p:10,h:"Le témoignage de la colocataire donne l'heure exacte."},
+   {id:"q1b",q:"Quel est le prénom de la personne qui a signalé la disparition ?",f:"Prénom",p:10,h:"Regardez qui est le déclarant."},
+   {id:"q1c",q:"Un drapeau est caché dans le document. Lequel ?",f:"LEA{...}",p:10,h:"Lisez jusqu'aux toutes dernières lignes, en petits caractères."}]},
+ {t:"Empreinte sociale — Pixgram & ForumRuines",intro:`<p>Léa est photographe amatrice et publie beaucoup. Les gens réutilisent souvent le même pseudo d'un site à l'autre. Partez de son profil <b>Pixgram</b>, puis suivez-la sur <b>ForumRuines</b>, un forum d'exploration urbaine.</p>`,
+  qs:[
+   {id:"q2a",q:"Quel autre pseudo Léa utilise-t-elle ailleurs ?",f:"pseudo",p:15,h:"Lisez la bio de lea.capture."},
+   {id:"q2b",q:"Sur ForumRuines, quel lieu Léa prévoyait-elle d'explorer ?",f:"Nom du lieu",p:15,h:"Cherchez son pseudo dans le forum et ouvrez son sujet."},
+   {id:"q2c",q:"Quel membre du forum l'a mise en garde contre un danger ?",f:"pseudo",p:10,h:"La première réponse sous son sujet."},
+   {id:"q2d",q:"Drapeau trouvé sur le profil forum de Léa ?",f:"LEA{...}",p:15,h:"Les forums affichent une signature sous chaque message."}]},
+ {t:"La dernière photo — métadonnées EXIF",intro:`<p>La dernière publication de Léa date de vendredi soir. Les plateformes suppriment les métadonnées des images, <i>mais pas sa sauvegarde automatique</i>. Accédez à son compte <b>LumiCloud</b> (le signalement contient un indice sur ses habitudes de mot de passe), puis examinez l'original.</p><p class="warnline">Pour convertir des degrés-minutes-secondes en degrés décimaux : D + M/60 + S/3600 (le signal est négatif à l'ouest et au sud).</p>`,
+  qs:[
+   {id:"q3a",q:"Quel mot de passe ouvre le compte LumiCloud de Léa ?",f:"motdepasse",p:20,h:"Nom de son chat (voir ses publications) + année de naissance (voir le signalement), tout en minuscules."},
+   {id:"q3b",q:"Avec quel modèle d'appareil la dernière photo a-t-elle été prise ?",f:"Modèle",p:10,h:"Champ « Model » des métadonnées de IMG_4471.JPG."},
+   {id:"q3c",q:"À quelle heure exacte la dernière photo a-t-elle été prise ?",f:"HH:MM:SS",p:10,h:"DateTimeOriginal."},
+   {id:"q3d",q:"Où la photo a-t-elle été prise ? (coordonnées décimales, 3 décimales)",f:"lat,lon  ex : 48.123,-2.456",p:25,h:"Convertissez GPSLatitude et GPSLongitude. Ouest = valeur négative. Vous pouvez vérifier sur la Carte."}]},
+ {t:"Sauvegarde du téléphone",intro:`<p>LumiCloud contient aussi une sauvegarde des <b>messages</b> et des <b>notes</b> de Léa. Lisez-les. Méfiez-vous des conclusions hâtives : un message menaçant ne fait pas un coupable.</p>`,
+  qs:[
+   {id:"q4a",q:"Une note est encodée. Une fois décodée, quelle casemate indique-t-elle ?",f:"Cx",p:20,h:"Le texte finit par « = » et ne contient que lettres, chiffres, + et / : c’est typique du Base64. Utilisez la Boîte à outils."},
+   {id:"q4b",q:"Jusqu'à quelle heure la digue restait-elle praticable vendredi ?",f:"HH:MM",p:15,h:"La conversation avec la personne du forum."},
+   {id:"q4c",q:"À quelle heure Léa a-t-elle tenté d'envoyer son dernier message (échec d'envoi) ?",f:"HH:MM",p:15,h:"Dans la conversation avec Inès, en rouge."},
+   {id:"q4d",q:"Théo l'a menacée mercredi. Dans quelle ville était-il vendredi à 22h05 ?",f:"Ville",p:15,h:"Cherchez le profil Pixgram de Théo (theo.vrn)."}]},
+ {t:"Réquisition opérateur — bornage",intro:`<p>L'opérateur fictif <b>NordTel</b> a transmis l'historique des antennes-relais auxquelles le téléphone de Léa s'est connecté. Chaque antenne couvre un <b>secteur</b> orienté (azimut, en degrés depuis le nord).</p>`,
+  qs:[
+   {id:"q5a",q:"Quel est l'identifiant de la dernière cellule utilisée par le téléphone ?",f:"XXX-0000",p:10,h:"La dernière ligne du journal."},
+   {id:"q5b",q:"À quelle heure le téléphone s'est-il détaché du réseau ?",f:"HH:MM",p:10,h:"Évènement « detach »."},
+   {id:"q5c",q:"Quel est l'azimut du secteur de cette cellule ?",f:"degrés",p:15,h:"Tableau des sites, colonne azimut."}]},
+ {t:"Transports — Valibus",intro:`<p>Léa n'a pas de voiture. Le réseau de bus fictif <b>Valibus</b> permet de consulter les validations d'une carte, si vous avez son numéro. Le cloud de Léa contient peut-être un justificatif d'abonnement.</p>`,
+  qs:[
+   {id:"q6a",q:"Quel est le numéro de la carte Valipass de Léa ?",f:"0000-0000",p:10,h:"Dossier Documents de LumiCloud."},
+   {id:"q6b",q:"Quelle ligne Léa a-t-elle prise vendredi soir ?",f:"numéro",p:10,h:"Entrez le numéro de carte dans Valibus."},
+   {id:"q6c",q:"Quel est le terminus de cette ligne ?",f:"Nom de l'arrêt",p:10,h:"Colonne « Direction »."}]},
+ {t:"Course contre la marée",intro:`<p>La digue qui mène au fort est recouverte à marée haute. Consultez l'<b>Annuaire des marées</b> de Valrive pour comprendre ce qui s'est passé et combien de temps il reste.</p>`,
+  qs:[
+   {id:"q7a",q:"À quelle heure était la pleine mer vendredi soir ?",f:"HH:MM",p:10,h:"Ligne du vendredi 4 décembre."},
+   {id:"q7b",q:"Quel était le coefficient de cette marée ?",f:"nombre",p:10,h:"Colonne coefficient."},
+   {id:"q7c",q:"À quelle heure est la prochaine pleine mer, samedi ? (votre heure limite)",f:"HH:MM",p:10,h:"Ligne du samedi 5 décembre."}]},
+ {t:"Intervention — retrouver Léa",intro:`<p>Vous avez tout en main : position GPS de la dernière photo, bornage, bus, note décodée, message non envoyé. Ouvrez <b>Plan du fort</b>, sélectionnez la bonne casemate, saisissez les coordonnées et lancez l'équipe de sauvetage. <b>Ne vous trompez pas : la marée monte.</b></p>`,
+  qs:[
+   {id:"q8a",q:"Drapeau final obtenu après une intervention réussie ?",f:"LEA{...}",p:50,h:"Il s'affiche dans l'application Plan du fort une fois Léa retrouvée."}]}
+];
+
+/* ---------- État ---------- */
+const KEY="piste-lea-v1";
+let S={solved:{},hints:{},start:null,cloud:false,final:false,miss:0};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S=Object.assign(S,x);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2200);}
+
+/* ---------- Rendu des tâches ---------- */
+function renderTasks(){
+  const el=$("#tasks");el.innerHTML="";
+  TASKS.forEach((T,i)=>{
+    const d=document.createElement("details");d.className="task";if(i===0)d.open=true;
+    const done=T.qs.every(q=>S.solved[q.id]);
+    d.innerHTML=`<summary><span class="num">Tâche ${i+1}</span><span class="tt">${T.t}</span><span class="done">${done?"✔ terminée":""}</span></summary>
+    <div class="body"><div class="intro">${T.intro}</div>${T.qs.map(q=>`
+      <div class="q ${S.solved[q.id]?"ok":""}" data-q="${q.id}">
+        <div class="ql"><div>${q.q}<div class="fmt">Format : ${esc(q.f)}</div></div><span class="pts">${q.p} pts</span></div>
+        <div class="row"><input placeholder="Réponse" ${S.solved[q.id]?`value="${esc(S.solved[q.id])}" disabled`:""}>
+        <button class="btn" ${S.solved[q.id]?"disabled":""}>${S.solved[q.id]?"✔":"Valider"}</button>
+        <button class="btn ghost hb" title="Indice (-5 pts)">💡</button></div>
+        <div class="fb"></div><div class="hint ${S.hints[q.id]?"show":""}">💡 ${q.h}</div>
+      </div>`).join("")}</div>`;
+    el.appendChild(d);
+  });
+  el.querySelectorAll(".q").forEach(box=>{
+    const id=box.dataset.q,inp=box.querySelector("input"),[b,hb]=box.querySelectorAll("button"),fb=box.querySelector(".fb");
+    const go=()=>{
+      if(S.solved[id]||!inp.value.trim())return;
+      if(ANS[id].includes(H(inp.value))){S.solved[id]=inp.value.trim();save();toast("Bonne réponse !");renderTasks();stats();openTaskOf(id);}
+      else{fb.className="fb bad";fb.textContent="✗ Ce n'est pas ça. Vérifiez le format.";box.animate([{transform:"translateX(-4px)"},{transform:"translateX(4px)"},{transform:"none"}],{duration:200});}
+    };
+    b.onclick=go;inp.onkeydown=e=>{if(e.key==="Enter")go();};
+    hb.onclick=()=>{S.hints[id]=1;save();box.querySelector(".hint").classList.add("show");stats();};
+  });
+}
+function openTaskOf(id){const i=TASKS.findIndex(T=>T.qs.some(q=>q.id===id));const ds=document.querySelectorAll(".task");if(ds[i])ds[i].open=true;
+  if(TASKS[i].qs.every(q=>S.solved[q.id])&&ds[i+1]){ds[i+1].open=true;}}
+function stats(){
+  const all=TASKS.flatMap(T=>T.qs);let pts=0,n=0;
+  all.forEach(q=>{if(S.solved[q.id]){n++;pts+=Math.max(0,q.p-(S.hints[q.id]?5:0));}});
+  $("#pts").textContent=pts;$("#qcount").textContent=n+"/"+all.length;
+  const pc=Math.round(n/all.length*100);$("#pct").textContent=pc+"%";$("#barfill").style.width=pc+"%";
+}
+setInterval(()=>{if(!S.start)return;const s=Math.floor((Date.now()-S.start)/1000);
+  $("#timer").textContent=[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":");},1000);
+$("#reset").onclick=e=>{const b=e.currentTarget;if(b.dataset.armed){try{localStorage.removeItem(KEY);}catch(x){}location.reload();return;}b.dataset.armed=1;b.textContent="Confirmer ?";setTimeout(()=>{delete b.dataset.armed;b.textContent="↺";},3000);};
+
+/* ---------- Visuels (photos SVG) ---------- */
+const PHOTO_FORT=`<svg viewBox="0 0 400 300"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1230"/><stop offset=".7" stop-color="#243a6b"/><stop offset="1" stop-color="#3b4f7d"/></linearGradient></defs>
+<rect width="400" height="300" fill="url(#sky)"/>${Array.from({length:40},(_,i)=>`<circle cx="${(i*97)%400}" cy="${(i*53)%150}" r="${i%3?0.8:1.4}" fill="#fff" opacity=".8"/>`).join("")}
+<polygon points="330,120 350,95 380,90 350,108" fill="#fff6c4" opacity=".35"/><rect x="326" y="120" width="8" height="60" fill="#ccc"/><rect x="322" y="114" width="16" height="8" fill="#ffeaa0"/>
+<rect y="215" width="400" height="85" fill="#0d2240"/><path d="M0 230 Q100 222 200 232 T400 228" stroke="#41639a" fill="none"/><path d="M0 250 Q120 242 220 252 T400 246" stroke="#2f4f80" fill="none"/>
+<path d="M30 215 L60 160 L250 160 L280 215 Z" fill="#141a26"/><rect x="60" y="145" width="190" height="18" fill="#1a2130"/>
+${[80,120,160,200].map(x=>`<rect x="${x}" y="178" width="22" height="16" rx="8" fill="#05070c"/>`).join("")}
+<text x="12" y="290" font-family="monospace" font-size="10" fill="#8aa">IMG_4471</text></svg>`;
+const PHOTO_CAT=`<svg viewBox="0 0 400 300"><rect width="400" height="300" fill="#e9dcc6"/><rect y="220" width="400" height="80" fill="#b89b72"/>
+<line x1="200" y1="120" x2="150" y2="260" stroke="#333" stroke-width="5"/><line x1="200" y1="120" x2="250" y2="260" stroke="#333" stroke-width="5"/><line x1="200" y1="120" x2="200" y2="265" stroke="#333" stroke-width="5"/>
+<ellipse cx="205" cy="105" rx="55" ry="30" fill="#6b6b6b"/><circle cx="160" cy="88" r="24" fill="#6b6b6b"/><polygon points="142,72 146,50 158,68" fill="#6b6b6b"/><polygon points="162,66 174,48 178,70" fill="#6b6b6b"/>
+<circle cx="152" cy="86" r="3.5" fill="#2c6"/><circle cx="168" cy="86" r="3.5" fill="#2c6"/><path d="M258 105 q30 -10 20 -40" stroke="#6b6b6b" stroke-width="9" fill="none" stroke-linecap="round"/></svg>`;
+const PHOTO_EXPO=`<svg viewBox="0 0 400 300"><rect width="400" height="300" fill="#f4f4f2"/>${[30,150,270].map((x,i)=>`<rect x="${x}" y="70" width="100" height="130" fill="#fff" stroke="#222" stroke-width="6"/><rect x="${x+12}" y="82" width="76" height="106" fill="${["#5b7290","#a77b4f","#3d4f3a"][i]}"/>`).join("")}
+<text x="200" y="250" text-anchor="middle" font-family="Georgia" font-size="16" fill="#333">Expo BTS Photo — « Ce qui reste »</text></svg>`;
+
+/* ---------- Données d'enquête ---------- */
+const NOTE_B64="UG9pbnRlIEdyaXNlIC0gY2FzZW1hdGUgQzMgKHNhbGxlIGRlcyBjYW5vbnMsIGxhIGhhdXRlKS4gQnVzIDcgZGVwdWlzIGxhIGdhcmUuIERpZ3VlIE9LIGp1c3F1J2EgMjJoMTUgLT4gcmVwYXJ0aXIgQVZBTlQgISE=";
+const PROFILES={
+ "lea.capture":{name:"Léa M.",ini:"LM",bio:"📷 Photographe en devenir · ruines & lumières<br>BTS photo · Valrive<br>ailleurs : <b>lmrchd_shots</b>",stats:"48 publications · 1 204 abonnés",posts:[
+   {img:PHOTO_FORT,cap:"Les canons dorment, la mer arrive 🌊 #urbex #fortification #nuit",meta:"Vendredi 4 déc. 2026 · 21:52",exif:"pix"},
+   {img:PHOTO_CAT,cap:"Mistral a encore volé mon trépied 🐈 Il se prend pour un modèle.",meta:"Mercredi 2 déc. 2026 · 16:20",exif:"pix"},
+   {img:PHOTO_EXPO,cap:"Merci à tous d'être venus à l'expo du BTS ! ❤️",meta:"Samedi 21 nov. 2026",exif:"pix"}]},
+ "theo.vrn":{name:"Théo V.",ini:"TV",bio:"Lyon ↔ Valrive · ingé son 🎧",stats:"112 publications · 380 abonnés",posts:[
+   {img:`<svg viewBox="0 0 400 300"><rect width="400" height="300" fill="#1c2230"/><rect x="40" y="60" width="320" height="140" fill="#2d3a55"/><rect x="60" y="80" width="280" height="40" fill="#ffd24a"/><text x="200" y="107" text-anchor="middle" font-family="Arial" font-weight="700" font-size="20" fill="#222">LYON PART-DIEU</text><text x="200" y="170" text-anchor="middle" font-family="Arial" font-size="15" fill="#cfd8ea">Quai H · Arrivée 22:02</text></svg>`,
+    cap:"📍 Lyon Part-Dieu — Enfin rentré 🚆 Grosse semaine.",meta:"Story · Vendredi 4 déc. 2026 · 22:05",exif:"pix"}]},
+ "nocturne.lens":{priv:true,name:"nocturne.lens",ini:"N",bio:"Ce compte est privé.",stats:"— publications"}
+};
+const FORUM={
+ "lmrchd_shots":{since:"Membre depuis mars 2025",posts:41,sig:"📷 lmrchd_shots · « Toujours repartir avant la mer » · LEA{p5eudo_reutilise}"},
+ "nocturne_lens":{since:"Membre depuis 2019",posts:1288,sig:"Prudence avant tout. Les ruines ne pardonnent pas."}
+};
+const BORNAGE=[
+ ["19:41:02","VLR-0101","attach","—"],["19:58:47","VLR-0101","data","1,2 Mo"],["20:22:10","VLR-0110","data","0,3 Mo"],
+ ["20:40:33","CTE-0305","handover","—"],["20:53:12","GRS-0207","handover","—"],["21:52:40","GRS-0207","data_upload","6,8 Mo"],
+ ["22:10:05","GRS-0209","handover","—"],["23:01:18","GRS-0209","call_in_missed","Inès"],["23:30:02","GRS-0209","sms_in","Inès"],
+ ["23:56:31","GRS-0209","sms_out_fail","→ Inès"],["23:58:07","GRS-0209","detach","low_battery"]];
+const TOWERS=[
+ {id:"VLR-0101",site:"Valrive Centre (église)",lat:49.662,lon:-1.880,az:200},
+ {id:"VLR-0110",site:"Valrive Gare",lat:49.665,lon:-1.872,az:60},
+ {id:"CTE-0305",site:"Route côtière D45",lat:49.670,lon:-1.893,az:330},
+ {id:"GRS-0207",site:"Gréville — mât Nord",lat:49.684,lon:-1.900,az:20},
+ {id:"GRS-0209",site:"Gréville — mât Ouest",lat:49.675,lon:-1.905,az:310}];
+
+/* ---------- Applications du poste ---------- */
+const APPS=[
+ {id:"dossier",ic:"📁",n:"Dossier",bg:"#3a2e12"},
+ {id:"pixgram",ic:"📸",n:"Pixgram",bg:"#4a1d3a"},
+ {id:"forum",ic:"🏚️",n:"Forum Ruines",bg:"#3a2f1c"},
+ {id:"cloud",ic:"☁️",n:"LumiCloud",bg:"#173350"},
+ {id:"tools",ic:"🧰",n:"Boîte à outils",bg:"#1d3a2a"},
+ {id:"nordtel",ic:"📡",n:"Réquisition NordTel",bg:"#2a2050"},
+ {id:"valibus",ic:"🚌",n:"Valibus",bg:"#13405a"},
+ {id:"marees",ic:"🌊",n:"Marées",bg:"#0f3a4a"},
+ {id:"carte",ic:"🗺️",n:"Carte",bg:"#28401a"},
+ {id:"fort",ic:"🏰",n:"Plan du fort",bg:"#4a1d22"}];
+let cur="dossier";
+function dock(){$("#dock").innerHTML=APPS.map(a=>`<button class="app ${a.id===cur?"on":""}" data-a="${a.id}"><span class="ic" style="background:${a.bg}">${a.ic}</span>${a.n}</button>`).join("");
+  $("#dock").querySelectorAll(".app").forEach(b=>b.onclick=()=>{cur=b.dataset.a;dock();open(cur);});}
+function open(id){const w=$("#win");w.scrollTop=0;R[id](w);}
+
+const R={};
+R.dossier=w=>{w.innerHTML=`<h2>Dossier n° VAL-2026-1204</h2><div class="sub">Procès-verbal de signalement — document fictif</div>
+<div class="doc"><h4>Cellule d'enquête numérique de Valrive — fictive</h4><p><span class="stamp">URGENT · PERSONNE VULNÉRABLE</span></p>
+<p><b>Objet :</b> signalement de disparition inquiétante<br><b>Date :</b> samedi 5 décembre 2026, 10 h 05<br><b>Déclarante :</b> Inès FOURNIER, 23 ans, colocataire</p>
+<p><b>Personne disparue :</b> Léa MARCHAND, née le 14/03/2004, étudiante en BTS photographie. 1,65 m, cheveux châtains, parka jaune, sac photo noir et trépied.</p><hr>
+<p><b>Déclaration :</b> « Léa a quitté l'appartement vendredi vers <b>19 h 40</b> avec son matériel photo. Elle m'a dit qu'elle allait "faire des photos de nuit" et qu'elle rentrerait vers 23 h. Elle n'est jamais rentrée. Son téléphone sonne dans le vide depuis minuit.</p>
+<p>Elle n'a pas de voiture, elle prend toujours le bus. Elle s'était disputée cette semaine avec son ex, Théo, à propos de photos publiées sur son compte.</p>
+<p>Je sais qu'elle sauvegarde toutes ses photos et son téléphone sur LumiCloud. Elle se moque d'elle-même parce qu'elle utilise toujours le même mot de passe : <i>le nom de son chat suivi de son année de naissance</i>, tout attaché, en minuscules. »</p><hr>
+<p><b>Mesures :</b> accès aux comptes autorisé dans le cadre de la recherche (fiction). Réquisitions transmises à l'opérateur NordTel et au réseau Valibus.</p>
+<p><small>Document généré pour la salle « Où est Léa ? ». Accusé de lecture de l'analyste : LEA{briefing_lu}</small></p></div>`;};
+
+R.pixgram=w=>{w.innerHTML=`<h2>Pixgram</h2><div class="sub">Réseau social de photos (fictif). Recherchez un nom d'utilisateur.</div>
+<div class="search"><input id="pgq" placeholder="nom d'utilisateur, ex : lea.capture" value="lea.capture"><button class="btn blue" id="pgs">Rechercher</button></div><div id="pgr"></div>`;
+ const go=()=>{const u=$("#pgq").value.trim().toLowerCase().replace(/^@/,"");const p=PROFILES[u];const r=$("#pgr");
+  if(!p){r.innerHTML=`<div class="card">Aucun compte « ${esc(u)} ».</div>`;return;}
+  r.innerHTML=`<div class="pg"><div class="ph"><div class="pa"><div>${p.ini}</div></div><div><b>@${esc(u)}</b> · ${p.name}<div class="bio">${p.bio}</div><div class="bio" style="color:#888">${p.stats}</div></div></div>
+  ${p.priv?`<div style="padding:30px;text-align:center;color:#777">🔒 Ce compte est privé.</div>`:p.posts.map((x,i)=>`<div class="post">${x.img}<div class="cap"><b>${esc(u)}</b> ${x.cap}</div><div class="meta">${x.meta} · <button class="linkbtn" data-i="${i}">Voir les métadonnées</button></div><div class="ex" id="ex${i}"></div></div>`).join("")}</div>`;
+  r.querySelectorAll(".linkbtn").forEach(b=>b.onclick=()=>{$("#ex"+b.dataset.i).innerHTML=`<div style="padding:0 14px 12px;font-size:12px;color:#a33;font-family:monospace">EXIF : aucune métadonnée (supprimées automatiquement par Pixgram à l'envoi).</div>`;});};
+ $("#pgs").onclick=go;$("#pgq").onkeydown=e=>{if(e.key==="Enter")go();};go();};
+
+R.forum=w=>{w.innerHTML=`<h2>ForumRuines</h2><div class="sub">Communauté d'exploration urbaine (fictive). Recherche par membre.</div>
+<div class="search"><input id="frq" placeholder="pseudo du membre"><button class="btn blue" id="frs">Rechercher</button></div><div id="frr"><div class="card">Derniers sujets : « Sanatorium du Bois-Clair : fermé ? », « Matériel pour la nuit », « Règles de sécurité : à lire ».</div></div>`;
+ const go=()=>{const u=$("#frq").value.trim().toLowerCase();const r=$("#frr");const m=FORUM[u];
+  if(!m){r.innerHTML=`<div class="card">Aucun membre « ${esc(u)} ».</div>`;return;}
+  const post=(who,date,html)=>`<div class="fp"><div class="fu"><b style="color:#f0c674">${who}</b><br>${FORUM[who].since}<br>${FORUM[who].posts} messages</div><div class="fc"><div style="color:#a89d86;font-size:11px">${date}</div>${html}<div class="sig">${FORUM[who].sig}</div></div></div>`;
+  if(u==="lmrchd_shots")r.innerHTML=`<div class="fr"><div class="fh">📌 Fort de la Pointe Grise — accès ?</div>
+   ${post("lmrchd_shots","Lun. 30 nov. 2026, 18:22","Salut ! Je voudrais faire des photos de nuit au <b>Fort de la Pointe Grise</b>, près de Gréville, avec le phare en fond. Quelqu'un sait comment on y accède ? Il paraît que les casemates sont encore ouvertes, notamment la salle des canons.")}
+   ${post("nocturne_lens","Lun. 30 nov. 2026, 19:05","⚠️ Attention : le fort est sur un îlot. On n'y accède <b>que par la digue, à marée basse</b>. À marée haute la digue est sous l'eau et des gens se sont déjà retrouvés coincés là-bas. Ne pars jamais sans connaître les horaires. Je t'envoie les détails en privé.")}
+   ${post("lmrchd_shots","Lun. 30 nov. 2026, 19:12","Merci beaucoup, j'attends ton message 🙏")}</div>`;
+  else r.innerHTML=`<div class="fr"><div class="fh">Profil : ${u}</div>${post(u,"Dernier message : lun. 30 nov. 2026","Messages publics récents : réponses dans « Fort de la Pointe Grise — accès ? », « Règles de sécurité : à lire ».")}</div>`;};
+ $("#frs").onclick=go;$("#frq").onkeydown=e=>{if(e.key==="Enter")go();};};
+
+R.cloud=w=>{
+ if(!S.cloud){w.innerHTML=`<h2>LumiCloud</h2><div class="sub">Stockage et sauvegarde en ligne (fictif)</div>
+  <div class="card" style="max-width:360px"><div style="font-size:30px">☁️</div><p>Connexion au compte</p>
+  <input value="lea.marchand@valmail.fr" disabled style="width:100%;margin-bottom:8px"><input id="cpw" type="password" placeholder="Mot de passe" style="width:100%"><div class="row"><button class="btn blue" id="clog">Se connecter</button></div><div class="fb" id="cfb"></div></div>`;
+  const go=()=>{if(ANS.q3a.includes(H($("#cpw").value))){S.cloud=true;save();toast("Accès LumiCloud ouvert");R.cloud(w);}else{$("#cfb").className="fb bad";$("#cfb").textContent="Mot de passe incorrect.";}};
+  $("#clog").onclick=go;$("#cpw").onkeydown=e=>{if(e.key==="Enter")go();};return;}
+ w.innerHTML=`<h2>LumiCloud — Léa Marchand</h2><div class="sub">Dernière synchronisation : vendredi 4 déc. 2026, 21:53</div>
+ <div class="files">
+  <button class="file" data-f="img71"><div class="fi">🖼️</div>Photos/IMG_4471.JPG</button>
+  <button class="file" data-f="img70"><div class="fi">🖼️</div>Photos/IMG_4470.JPG</button>
+  <button class="file" data-f="notes"><div class="fi">📝</div>Notes</button>
+  <button class="file" data-f="msgs"><div class="fi">💬</div>Sauvegarde Messages</button>
+  <button class="file" data-f="docs"><div class="fi">📄</div>Documents</button>
+ </div><div id="cv" style="margin-top:14px"></div>`;
+ w.querySelectorAll(".file").forEach(b=>b.onclick=()=>CV[b.dataset.f]($("#cv")));};
+const exifTable=rows=>`<table class="t"><tr><th>Tag</th><th>Valeur</th></tr>${rows.map(r=>`<tr><td class="mono">${r[0]}</td><td class="mono">${r[1]}</td></tr>`).join("")}</table>`;
+const CV={
+ img71:v=>{v.innerHTML=`<div class="card"><b>IMG_4471.JPG</b> — original (non publié) · 6,8 Mo<div style="max-width:420px;margin:8px 0">${PHOTO_FORT}</div><h3>Métadonnées EXIF</h3>${exifTable([
+  ["Make","FUJIFILM"],["Model","X-T30"],["LensModel","XF16mmF2.8 R WR"],["DateTimeOriginal","2026:12:04 21:47:13"],["ExposureTime","15 s"],["FNumber","f/8"],["ISO","800"],
+  ["GPSLatitudeRef","N"],["GPSLatitude","49 deg 41' 27.60\""],["GPSLongitudeRef","W"],["GPSLongitude","1 deg 56' 3.12\""],["Software","Pixgram Uploader 4.2 (copie locale)"]])}</div>`;},
+ img70:v=>{v.innerHTML=`<div class="card"><b>IMG_4470.JPG</b> · 3,1 Mo<div style="max-width:420px;margin:8px 0">${PHOTO_CAT}</div><h3>Métadonnées EXIF</h3>${exifTable([
+  ["Make","FUJIFILM"],["Model","X-T30"],["DateTimeOriginal","2026:12:02 16:11:40"],["GPSLatitudeRef","N"],["GPSLatitude","49 deg 39' 43.20\""],["GPSLongitudeRef","W"],["GPSLongitude","1 deg 52' 48.00\""]])}<p class="sub" style="margin-top:8px">Photo prise à l'appartement.</p></div>`;},
+ notes:v=>{v.innerHTML=`<div class="card"><b>Notes</b><h3>📝 Liste courses</h3><pre class="box">piles AA x4
+carte SD 128 Go
+croquettes Mistral</pre><h3>📝 repérage (modifiée jeu. 3 déc. 20:31)</h3><pre class="box">${NOTE_B64}</pre><h3>📝 idées expo</h3><pre class="box">thème : ce que la mer reprend
+- blockhaus
+- phares
+- forts</pre></div>`;},
+ msgs:v=>{const C={
+  "Inès 🏠":[["d","Vendredi 4 décembre"],["out","Je file faire des photos de nuit, je rentre vers 23h max 😘","19:38"],["in","Fais gaffe à toi !!","19:39"],["in","T'es où ? Il est tard","22:47"],["in","Léa réponds stp, tu me fais peur","23:30"],["fail","inès je suis bloquée, la mer a recouvert la digue. je me suis tordu la cheville dans la casemate, je peux plus marcher. plus que 2% de batterie","23:56 · ⚠ Échec d'envoi"]],
+  "Théo":[["d","Mercredi 2 décembre"],["in","Supprime les photos de moi sur ton compte.","18:10"],["out","Non, c'est mon travail d'expo. Tu avais dit oui.","18:12"],["in","Tu vas le regretter.","18:15"],["d","Vendredi 4 décembre"],["in","Désolé pour mercredi, j'étais énervé. Je rentre à Lyon ce soir, on en reparle calmement la semaine prochaine.","17:02"]],
+  "Nocturne (forum)":[["d","Jeudi 3 décembre"],["in","Comme promis pour la Pointe Grise : passe UNIQUEMENT par la digue. Vendredi elle est praticable jusqu'à 22h15 max. Après, la mer la recouvre jusqu'à 4h du matin environ. Ne traîne pas pour une photo de plus.","20:14"],["out","Merci !! Je pars vers 20h, je fais le phare et la salle des canons et je repars avant 22h.","20:20"],["in","Ok. Préviens quelqu'un d'où tu vas. 👍","20:22"]]};
+  v.innerHTML=`<div class="chat"><div class="convs">${Object.keys(C).map((k,i)=>`<button class="conv ${i?"":"on"}" data-c="${k}">${k}</button>`).join("")}</div><div class="thread" id="th"></div></div>`;
+  const show=k=>{$("#th").innerHTML=C[k].map(m=>m[0]==="d"?`<div class="day">${m[1]}</div>`:`<div class="msg ${m[0]}">${esc(m[1])}<small>${m[2]}</small></div>`).join("");
+   v.querySelectorAll(".conv").forEach(b=>b.classList.toggle("on",b.dataset.c===k));};
+  v.querySelectorAll(".conv").forEach(b=>b.onclick=()=>show(b.dataset.c));show("Inès 🏠");},
+ docs:v=>{v.innerHTML=`<div class="card"><b>Documents</b><div class="doc" style="margin-top:10px"><h4>Valibus — Réseau de bus de Valrive (fictif)</h4><p><b>Attestation d'abonnement Valipass Jeune</b><br>Titulaire : Léa MARCHAND<br>N° de carte : <b>7731-0042</b><br>Validité : 01/09/2026 → 31/08/2027</p><small>Conservez ce document.</small></div><p class="sub" style="margin-top:8px">Autres fichiers : CV_Lea_Marchand.pdf (vide), facture_objectif.pdf (vide)</p></div>`;}
+};
+
+R.tools=w=>{w.innerHTML=`<h2>Boîte à outils</h2><div class="sub">Encodages courants. Tout se passe dans le navigateur.</div>
+<textarea id="tin" style="width:100%;height:110px;background:#0b1325;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:var(--mono)" placeholder="Collez le texte ici"></textarea>
+<div class="row" style="flex-wrap:wrap"><button class="btn blue" data-o="b64d">Base64 → texte</button><button class="btn ghost" data-o="b64e">Texte → Base64</button><button class="btn ghost" data-o="rot">ROT13</button><button class="btn ghost" data-o="hex">Hex → texte</button><button class="btn ghost" data-o="rev">Inverser</button></div>
+<pre class="box" id="tout">…</pre>`;
+ const O={b64d:s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0))),b64e:s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),
+  rot:s=>s.replace(/[a-z]/gi,c=>{const b=c<="Z"?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b);}),
+  hex:s=>new TextDecoder().decode(Uint8Array.from((s.replace(/[^0-9a-f]/gi,"").match(/../g)||[]).map(h=>parseInt(h,16)))),rev:s=>[...s].reverse().join("")};
+ w.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{try{$("#tout").textContent=O[b.dataset.o]($("#tin").value);}catch(e){$("#tout").textContent="Erreur : entrée invalide pour cette opération.";}});};
+
+R.nordtel=w=>{w.innerHTML=`<h2>Réquisition NordTel</h2><div class="sub">Opérateur fictif · Ligne 06 •• •• •• 17 (Léa Marchand) · Vendredi 4 décembre 2026</div>
+<h3>Journal des évènements réseau</h3><div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Heure</th><th>Cellule</th><th>Évènement</th><th>Détail</th></tr>${BORNAGE.map(r=>`<tr><td class="mono">${r[0]}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</table></div>
+<h3>Référentiel des sites</h3><div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Cellule</th><th>Site</th><th>Lat</th><th>Lon</th><th>Azimut secteur</th></tr>${TOWERS.map(t=>`<tr><td class="mono">${t.id}</td><td>${t.site}</td><td class="mono">${t.lat.toFixed(3)}</td><td class="mono">${t.lon.toFixed(3)}</td><td class="mono">${t.az}°</td></tr>`).join("")}</table></div>
+<p class="sub">Portée indicative d'un secteur en zone côtière : 2 à 5 km. Ouvrez la Carte pour visualiser les secteurs.</p>`;};
+
+R.valibus=w=>{w.innerHTML=`<h2>Valibus — historique de validations</h2><div class="sub">Portail réquisition (fictif). Saisissez un numéro de carte.</div>
+<div class="search"><input id="vbq" placeholder="0000-0000"><button class="btn blue" id="vbs">Consulter</button></div><div id="vbr"></div>`;
+ const go=()=>{const n=$("#vbq").value.replace(/\D/g,"");const r=$("#vbr");
+  if(n!=="77310042"){r.innerHTML=`<div class="card">Aucune carte trouvée.</div>`;return;}
+  r.innerHTML=`<div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Date</th><th>Heure</th><th>Arrêt de montée</th><th>Ligne</th><th>Direction</th></tr>
+  <tr><td>02/12</td><td class="mono">08:14</td><td>Valrive Centre</td><td>2</td><td>Lycée Prévert</td></tr>
+  <tr><td>02/12</td><td class="mono">17:41</td><td>Lycée Prévert</td><td>2</td><td>Valrive Centre</td></tr>
+  <tr><td>04/12</td><td class="mono">08:12</td><td>Valrive Centre</td><td>2</td><td>Lycée Prévert</td></tr>
+  <tr><td><b>04/12</b></td><td class="mono"><b>20:24</b></td><td><b>Valrive Gare</b></td><td><b>7</b></td><td><b>Pointe Grise (digue)</b></td></tr></table></div>
+  <p class="sub">Ligne 7 : dernier départ depuis le terminus à 21:35. Aucune validation retour enregistrée.</p>`;};
+ $("#vbs").onclick=go;$("#vbq").onkeydown=e=>{if(e.key==="Enter")go();};};
+
+R.marees=w=>{w.innerHTML=`<h2>Annuaire des marées — port de Valrive</h2><div class="sub">Données fictives · heures légales</div>
+<div class="card" style="padding:0;overflow:auto"><table class="t"><tr><th>Jour</th><th>Basse mer</th><th>Hauteur</th><th>Pleine mer</th><th>Hauteur</th><th>Coef.</th></tr>
+<tr><td>Jeu. 3 déc.</td><td class="mono">04:31 / 16:49</td><td>1,4 m</td><td class="mono">10:37 / 23:02</td><td>7,6 m</td><td>91</td></tr>
+<tr><td><b>Ven. 4 déc.</b></td><td class="mono">05:12 / 17:28</td><td>1,2 m</td><td class="mono">11:19 / <b>23:41</b></td><td>7,9 m</td><td><b>98</b></td></tr>
+<tr><td><b>Sam. 5 déc.</b></td><td class="mono">05:57 / 18:10</td><td>1,0 m</td><td class="mono"><b>12:04</b> / —</td><td>8,1 m</td><td>101</td></tr></table></div>
+<div class="card"><b>Note de la capitainerie :</b> par fort coefficient, la digue de la Pointe Grise est submergée environ 1 h 30 avant la pleine mer et le reste jusqu'à 4 h après. Les casemates basses du fort peuvent être envahies par l'eau lors des coefficients supérieurs à 100.</div>`;};
+
+/* carte : projection isotrope simple */
+const MAP={W:600,H:420,lon0:-1.97,lon1:-1.85,lat1:49.71,lat0:49.71-0.0544};
+const px=(lat,lon)=>[(lon-MAP.lon0)/(MAP.lon1-MAP.lon0)*MAP.W,(MAP.lat1-lat)/(MAP.lat1-MAP.lat0)*MAP.H];
+R.carte=w=>{
+ const sec=t=>{const [x,y]=px(t.lat,t.lon),L=170,a1=(t.az-30)*Math.PI/180,a2=(t.az+30)*Math.PI/180;
+  return `<path d="M${x} ${y} L${x+L*Math.sin(a1)} ${y-L*Math.cos(a1)} A${L} ${L} 0 0 1 ${x+L*Math.sin(a2)} ${y-L*Math.cos(a2)} Z" fill="${t.id==="GRS-0209"?"#ff6b6b":"#5cc8ff"}" opacity=".13" stroke="${t.id==="GRS-0209"?"#ff6b6b":"#5cc8ff"}" stroke-opacity=".5"/>`;};
+ const [fx,fy]=px(49.691,-1.934),[dx,dy]=px(49.6847,-1.923);
+ w.innerHTML=`<h2>Carte — secteur Valrive / Gréville</h2><div class="sub">Carte fictive. Survolez la carte pour lire les coordonnées. Les secteurs des antennes sont dessinés en transparence.</div>
+ <div class="mapwrap"><svg id="map" viewBox="0 0 600 420">
+  <path d="M600 420 L600 120 C560 130 520 150 470 160 C430 170 400 150 360 175 C330 195 300 205 270 210 C250 214 240 222 228 230 C215 250 230 300 200 330 C170 360 120 380 60 420 Z" fill="#2d4a2b"/>
+  <path d="M600 420 L600 120" stroke="#e8d9a8" stroke-width="2"/>
+  <path d="M228 230 C215 250 230 300 200 330 C170 360 120 380 60 420" stroke="#e8d9a8" stroke-width="2" fill="none"/>
+  <path d="M600 120 C560 130 520 150 470 160 C430 170 400 150 360 175 C330 195 300 205 270 210 C250 214 240 222 228 230" stroke="#e8d9a8" stroke-width="2" fill="none"/>
+  <ellipse cx="${fx}" cy="${fy}" rx="26" ry="18" fill="#4a5440"/>
+  <line x1="${dx}" y1="${dy}" x2="${fx+14}" y2="${fy+10}" stroke="#a7916a" stroke-width="5" stroke-dasharray="6 3"/>
+  ${TOWERS.map(sec).join("")}
+  <rect x="${fx-9}" y="${fy-7}" width="18" height="14" fill="#8a8f80" stroke="#222"/>
+  <text x="${fx-30}" y="${fy-24}" fill="#fff" font-size="11">Fort de la Pointe Grise</text>
+  <circle cx="${dx}" cy="${dy}" r="5" fill="#ffd24a"/><text x="${dx+8}" y="${dy+14}" fill="#ffd24a" font-size="10">Arrêt Pointe Grise (digue)</text>
+  ${TOWERS.map(t=>{const [x,y]=px(t.lat,t.lon);return `<g><path d="M${x} ${y-10} L${x-5} ${y+4} L${x+5} ${y+4} Z" fill="#5cc8ff"/><text x="${x+7}" y="${y-2}" fill="#cfe9ff" font-size="9.5" font-family="monospace">${t.id}</text></g>`;}).join("")}
+  ${[["Valrive",49.660,-1.876],["Gréville",49.678,-1.897]].map(([n,a,o])=>{const [x,y]=px(a,o);return `<text x="${x}" y="${y+22}" fill="#fff" font-size="13" font-weight="700">${n}</text>`;}).join("")}
+  <text x="20" y="40" fill="#7fb4d8" font-size="14" font-style="italic">La Manche (fictive)</text>
+  <g transform="translate(560,40)"><path d="M0 -18 L6 0 L0 -4 L-6 0 Z" fill="#fff"/><text x="-4" y="14" fill="#fff" font-size="11">N</text></g>
+  <circle id="mk" r="0" fill="none" stroke="#9fe870" stroke-width="2"/>
+ </svg></div><div class="coords" id="cc">lat — , lon —</div>`;
+ const svg=$("#map");svg.onmousemove=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*MAP.W,y=(e.clientY-r.top)/r.height*MAP.H;
+  const lat=MAP.lat1-y/MAP.H*(MAP.lat1-MAP.lat0),lon=MAP.lon0+x/MAP.W*(MAP.lon1-MAP.lon0);$("#cc").textContent=`lat ${lat.toFixed(3)} , lon ${lon.toFixed(3)}`;};};
+
+/* plan du fort + intervention finale */
+let selC=null;
+const CASE=[["C1",40,40,"Corps de garde"],["C2",160,40,"Logement"],["C3",280,40,"Salle des canons (haute)"],["C4",280,150,"Salle des canons (basse)"],["C5",160,150,"Poudrière"],["C6",40,150,"Citerne"]];
+function xorDec(hex,key){const b=hex.match(/../g).map(h=>parseInt(h,16));return b.map((v,i)=>String.fromCharCode(v^key.charCodeAt(i%key.length))).join("");}
+R.fort=w=>{
+ w.innerHTML=`<h2>Plan du fort de la Pointe Grise</h2><div class="sub">Relevé de 1987 (fictif). Cliquez sur une casemate pour la sélectionner.</div>
+ <div class="plan card"><svg viewBox="0 0 420 270"><rect x="20" y="20" width="380" height="235" rx="14" fill="#151d2e" stroke="#475a82" stroke-width="3"/>
+ ${CASE.map(c=>`<g class="cm ${selC===c[0]?"sel":""}" data-c="${c[0]}"><rect x="${c[1]}" y="${c[2]}" width="100" height="80" rx="8"/><text x="${c[1]+50}" y="${c[2]+36}" text-anchor="middle" fill="#fff" font-weight="700">${c[0]}</text><text x="${c[1]+50}" y="${c[2]+56}" text-anchor="middle" fill="#b7c4dd" font-size="9.5">${c[3]}</text></g>`).join("")}
+ <text x="210" y="248" text-anchor="middle" fill="#a7916a" font-size="11">↓ accès digue</text></svg></div>
+ <div class="card"><b>Déclencher l'intervention</b><p class="sub" style="margin:4px 0 8px">Une seule équipe disponible avant la pleine mer. Coordonnées décimales à 3 décimales.</p>
+ <div class="row"><input id="fco" placeholder="lat,lon"><input id="fca" placeholder="casemate" value="${selC||""}" readonly style="max-width:110px"></div>
+ <div class="row"><button class="btn red" id="fgo">🚨 Envoyer l'équipe de sauvetage</button></div><div class="fb" id="ffb"></div></div><div id="fend"></div>`;
+ w.querySelectorAll(".cm").forEach(g=>g.onclick=()=>{selC=g.dataset.c;R.fort(w);$("#fco").focus();});
+ if(S.final)showEnd();
+ $("#fgo").onclick=()=>{const co=$("#fco").value,ca=selC||"";const fb=$("#ffb");
+  if(!co||!ca){fb.className="fb bad";fb.textContent="Sélectionnez une casemate et saisissez des coordonnées.";return;}
+  const okCo=ANS.q3d.includes(H(co)),okCa=ANS.q4a.includes(H(ca));
+  if(!okCo){S.miss++;save();fb.className="fb bad";fb.textContent=`✗ L'équipe ratisse la zone indiquée… personne. Recoupez vos coordonnées (tentatives ratées : ${S.miss}).`;return;}
+  if(!okCa){S.miss++;save();fb.className="fb bad";fb.textContent=`✗ Bonne zone ! Mais la casemate ${ca} est vide. Que dit la note de Léa ? (tentatives ratées : ${S.miss})`;return;}
+  S.final=xorDec(FINAL_ENC,sha256("final:"+norm(co)+"|"+norm(ca)));save();showEnd();};
+ function showEnd(){$("#fend").innerHTML=`<div class="ending"><h3>✅ Léa est retrouvée vivante</h3>
+ <p><b>11:26</b> : l'équipe de sauvetage côtier traverse en semi-rigide jusqu'au fort. Dans la salle des canons, ils trouvent Léa, enveloppée dans sa parka jaune, assise en hauteur sur un affût. Elle est frigorifiée, souffre d'une entorse à la cheville et d'une hypothermie légère, mais elle est consciente.</p>
+ <p>Elle était restée prise au piège : la mer avait recouvert la digue pendant qu'elle photographiait les casemates, et son téléphone s'était éteint juste après l'échec de son message. Théo n'avait rien à voir avec sa disparition.</p>
+ <p><b>12:04</b> : pleine mer. La casemate basse C4 est sous 40 cm d'eau. Vous êtes arrivés à temps.</p>
+ <p>Drapeau final :</p><div class="flag">${esc(S.final)}</div><p class="sub" style="margin-top:10px">Collez-le dans la Tâche 8. Tentatives ratées : ${S.miss}.</p></div>`;}
+};
+
+/* ---------- Démarrage ---------- */
+function boot(fast){
+  if(!S.start){S.start=Date.now();save();}
+  $("#ip").textContent="10.42.7.12 · en ligne";
+  const show=()=>{$("#boot").style.display="none";$("#desk").classList.add("on");dock();open(cur);};
+  if(fast)return show();
+  const lines=["[ ok ] montage du dossier VAL-2026-1204","[ ok ] chargement des réquisitions (NordTel, Valibus)","[ ok ] connexion Pixgram / ForumRuines (lecture seule)","[ ok ] cartographie côtière","[ !! ] personne vulnérable : priorité maximale","> poste prêt."];
+  let i=0;$("#start").disabled=true;const t=setInterval(()=>{$("#bootlog").textContent+=lines[i++]+"\n";if(i>=lines.length){clearInterval(t);setTimeout(show,400);}},260);
+}
+$("#start").onclick=()=>boot(false);
+renderTasks();stats();if(S.start)boot(true);
+</script>
+</body>
+</html>
