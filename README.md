@@ -6,7 +6,7 @@ Salle d'enquête CTF de type TryHackMe, jouable entièrement dans le navigateur.
 
 ## 🎮 Jouer
 
-- En ligne : activez GitHub Pages (Settings → Pages → branche `main`, dossier `/root`).
+- En ligne : activez GitHub Pages (Settings → Pages → branche `main`, dossier `/root`). https://vbenji23.github.io/ou-est-lea-ctf/
 - En local : ouvrez simplement `index.html`. Aucune installation, aucun serveur.
 
 ## 🧭 Contenu
